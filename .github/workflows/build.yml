@@ -7,8 +7,19 @@ on:
 
 jobs:
   build:
-    uses: geode-sdk/build-geode-mod/.github/workflows/build.yml@v3
-    with:
-      working-directory: default
-      platform: [windows, android64, android32]
-      
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          - target: android64
+          - target: android32
+    name: Build ${{ matrix.config.target }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: geode-sdk/build-geode-mod-docker@v1
+        with:
+          target: ${{ matrix.config.target }}
+          path: default
+          upload: true
+          
