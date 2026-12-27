@@ -14,8 +14,13 @@ enum class DecoLook { Clean = 0, GlowAura, RichDetail };
 struct ThemeConfig {
     const char* name;
     const char* tag;
-    int topId, botId;
-    ccColor3B deepCol, baseCol, midCol, accentCol, glowCol;
+    int topId;
+    int botId;
+    ccColor3B deepCol;
+    ccColor3B baseCol;
+    ccColor3B midCol;
+    ccColor3B accentCol;
+    ccColor3B glowCol;
 };
 
 static const std::vector<ThemeConfig> THEMES = {
@@ -34,7 +39,9 @@ static DecoLook s_look = DecoLook::RichDetail;
 static std::vector<GameObject*> s_lastCreated;
 
 static int64_t packGrid(float x, float y) {
-    return (static_cast<int64_t>(std::round(x / 30.f)) << 32) | static_cast<uint32_t>(std::round(y / 30.f));
+    int gx = static_cast<int>(std::round(x / 30.f));
+    int gy = static_cast<int>(std::round(y / 30.f));
+    return (static_cast<int64_t>(gx) << 32) | static_cast<uint32_t>(gy);
 }
 
 void undoLastAutoDeco(EditorUI* editorUI) {
@@ -68,7 +75,7 @@ void runMasterAutoDeco(EditorUI* editorUI) {
     const auto& cfg = THEMES[static_cast<size_t>(s_theme)];
     std::unordered_set<int64_t> occ;
     std::vector<GameObject*> blocks;
-    float minX = 1e9f, maxX = -1e9f, minY = 1e9f, maxY = -1e9f;
+    float minX = 1e9f, maxX = -1e9f, maxY = -1e9f;
     int maxZ = 0;
 
     for (auto* obj : CCArrayExt<GameObject*>(sel)) {
@@ -76,9 +83,10 @@ void runMasterAutoDeco(EditorUI* editorUI) {
         CCPoint p = obj->getPosition();
         occ.insert(packGrid(p.x, p.y));
         blocks.push_back(obj);
-        minX = std::min(minX, p.x); maxX = std::max(maxX, p.x);
-        minY = std::min(minY, p.y); maxY = std::max(maxY, p.y);
-        maxZ = std::max(maxZ, obj->m_zOrder);
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
+        if (obj->m_zOrder > maxZ) maxZ = obj->m_zOrder;
     }
 
     s_lastCreated.clear();
@@ -105,6 +113,7 @@ void runMasterAutoDeco(EditorUI* editorUI) {
     };
 
     float cx = (minX + maxX) * 0.5f;
+    int span = static_cast<int>(maxX - minX);
 
     if (s_theme == DecoTheme::Night) {
         CCPoint mPos = {cx + 40.f, maxY + 100.f};
@@ -113,7 +122,7 @@ void runMasterAutoDeco(EditorUI* editorUI) {
         spawn(1757, mPos, 0.f, 1.55f, maxZ - 4, {245, 250, 255}, 255);
         spawn(1757, {mPos.x - 9.f, mPos.y + 7.f}, 0.f, 1.35f, maxZ - 3, {12, 18, 52}, 245);
 
-        int stars = std::max(14, static_cast<int>((maxX - minX) / 18.f));
+        int stars = std::max(14, span / 18);
         std::uniform_real_distribution<float> sx(minX - 45.f, maxX + 45.f), sy(maxY + 28.f, maxY + 145.f);
         for (int s = 0; s < stars; ++s) {
             CCPoint sp = {sx(rng), sy(rng)};
@@ -144,12 +153,12 @@ void runMasterAutoDeco(EditorUI* editorUI) {
         spawn(1757, {pPos.x - 6.f, pPos.y + 6.f}, 0.f, 1.4f, maxZ - 4, {160, 220, 255}, 190);
         spawn(503, pPos, -22.f, 3.6f, maxZ - 3, {210, 180, 255}, 210);
         spawn(503, {pPos.x, pPos.y - 3.f}, -22.f, 3.2f, maxZ - 3, {120, 220, 255}, 170);
-        int stars = std::max(18, static_cast<int>((maxX - minX) / 15.f));
+        int stars = std::max(18, span / 15);
         std::uniform_real_distribution<float> sx(minX - 50.f, maxX + 50.f), sy(maxY + 25.f, maxY + 150.f);
         for (int s = 0; s < stars; ++s)
             spawn(1764, {sx(rng), sy(rng)}, 45.f, scR(rng), maxZ - 2, (s % 2 == 0) ? ccColor3B{255,160,240} : ccColor3B{160,230,255}, 240);
     } else if (s_theme == DecoTheme::Winter) {
-        int snow = std::max(15, static_cast<int>((maxX - minX) / 18.f));
+        int snow = std::max(15, span / 18);
         std::uniform_real_distribution<float> sx(minX - 40.f, maxX + 40.f), sy(maxY + 25.f, maxY + 135.f);
         for (int s = 0; s < snow; ++s) spawn(1764, {sx(rng), sy(rng)}, jit(rng) * 8.f, scR(rng), maxZ + 9, {238, 252, 255}, 235);
     }
@@ -394,5 +403,4 @@ protected:
         for (int k = 0; k < 5; ++k)
             if (auto* n = static_cast<CCLayerColor*>(m_pts->getChildByTag(300+k))) n->setColor(cfg.glowCol);
 
-        for (size_t i = 0; i < m_tBtns.size(); ++i) m_tBtns[i]->setOpacity(i == idx ? 255 : 135);
-        for (size_t i = 0; i < m_lBtns.size(); ++i) m_l
+        for (size_t i = 0; i < m_tBtns.size(); ++i) m_tBtns[i]->setOpacity(i == idx
