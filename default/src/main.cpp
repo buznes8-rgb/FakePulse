@@ -1,117 +1,157 @@
-{%- if comments -%}
-/**
- * Include the Geode headers.
- */
-{% endif -%}
 #include <Geode/Geode.hpp>
-{% if comments %}
-/**
- * Brings cocos2d and all Geode namespaces to the current scope.
- */
-{%- endif %}
+#include <Geode/modify/PlayLayer.hpp>
+#include <random>
+#include <vector>
+#include <cmath>
+
 using namespace geode::prelude;
-{% if comments %}
-/**
- * `$modify` lets you extend and modify GD's classes.
- * To hook a function in Geode, simply $modify the class
- * and write a new function definition with the signature of
- * the function you want to hook.
- *
- * Here we use the overloaded `$modify` macro to set our own class name,
- * so that we can use it for button callbacks.
- *
- * Notice the header being included, you *must* include the header for
- * the class you are modifying, or you will get a compile error.
- *
- * Another way you could do this is like this:
- *
- * struct MyMenuLayer : Modify<MyMenuLayer, MenuLayer> {};
- */
-{%- endif %}
-#include <Geode/modify/MenuLayer.hpp>
-class $modify(MyMenuLayer, MenuLayer) {
-{%- if comments %}
-	/**
-	 * Typically classes in GD are initialized using the `init` function, (though not always!),
-	 * so here we use it to add our own button to the bottom menu.
-	 *
-	 * Note that for all hooks, your signature has to *match exactly*,
-	 * `void init()` would not place a hook!
-	*/
-{%- endif %}
-	bool init() {
-{%- if comments %}
-		/**
-		 * We call the original init function so that the
-		 * original class is properly initialized.
-		 */
-{%- endif %}
-		if (!MenuLayer::init()) {
-			return false;
-		}
-{% if comments %}
-		/**
-		 * You can use methods from the `geode::log` namespace to log messages to the console,
-		 * being useful for debugging and such. See this page for more info about logging:
-		 * https://docs.geode-sdk.org/tutorials/logging
-		*/
-{%- endif %}
-		log::debug("Hello from my MenuLayer::init hook! This layer has {} children.", this->getChildrenCount());
-{% if comments %}
-		/**
-		 * See this page for more info about buttons
-		 * https://docs.geode-sdk.org/tutorials/buttons
-		*/
-{%- endif %}
-		auto myButton = CCMenuItemSpriteExtra::create(
-			CCSprite::createWithSpriteFrameName("GJ_likeBtn_001.png"),
-			this,
-{%- if comments %}
-			/**
-			 * Here we use the name we set earlier for our modify class.
-			*/
-{%- endif %}
-			menu_selector(MyMenuLayer::onMyButton)
-		);
-{% if comments %}
-		/**
-		 * Here we access the `bottom-menu` node by its ID, and add our button to it.
-		 * Node IDs are a Geode feature, see this page for more info about it:
-		 * https://docs.geode-sdk.org/tutorials/nodetree
-		*/
-{%- endif %}
-		auto menu = this->getChildByID("bottom-menu");
-		menu->addChild(myButton);
-{% if comments %}
-		/**
-		 * The `_spr` string literal operator just prefixes the string with
-		 * your mod id followed by a slash. This is good practice for setting your own node ids.
-		*/
-{%- endif %}
-		myButton->setID("my-button"_spr);
-{% if comments %}
-		/**
-		 * We update the layout of the menu to ensure that our button is properly placed.
-		 * This is yet another Geode feature, see this page for more info about it:
-		 * https://docs.geode-sdk.org/tutorials/layouts
-		*/
-{%- endif %}
-		menu->updateLayout();
-{% if comments %}
-		/**
-		 * We return `true` to indicate that the class was properly initialized.
-		 */
-{%- endif %}
-		return true;
-	}
-{% if comments %}
-	/**
-	 * This is the callback function for the button we created earlier.
-	 * The signature for button callbacks must always be the same,
-	 * return type `void` and taking a `CCObject*`.
-	*/
-{%- endif %}
-	void onMyButton(CCObject*) {
-		FLAlertLayer::create("Geode", "Hello from my custom mod!", "OK")->show();
-	}
+
+class $modify(FakePulsePlayLayer, PlayLayer) {
+    struct Fields {
+        CCNode* container = nullptr;
+        CCLabelBMFont* pulseLabel = nullptr;
+        CCLabelBMFont* heartLabel = nullptr;
+
+        float currentBPM = 70.0f;
+        float targetBPM = 70.0f;
+        float updateTimer = 0.0f;
+        float beatTimer = 0.0f;
+        float totalTime = 0.0f;
+
+        std::vector<float> clickTimestamps;
+
+        int minBPM = 70;
+        int maxBPM = 180;
+        float sensitivity = 1.0f;
+        bool isEnabled = true;
+    };
+
+    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+
+        m_fields->isEnabled = Mod::get()->getSettingValue<bool>("enabled");
+        if (!m_fields->isEnabled) return true;
+
+        m_fields->minBPM = Mod::get()->getSettingValue<int64_t>("min-bpm");
+        m_fields->maxBPM = Mod::get()->getSettingValue<int64_t>("max-bpm");
+        if (m_fields->maxBPM < m_fields->minBPM) {
+            m_fields->maxBPM = m_fields->minBPM + 10;
+        }
+        m_fields->sensitivity = Mod::get()->getSettingValue<double>("sensitivity");
+        bool showHeart = Mod::get()->getSettingValue<bool>("show-heart");
+        float posX = Mod::get()->getSettingValue<double>("pos-x");
+        float posY = Mod::get()->getSettingValue<double>("pos-y");
+        float scale = Mod::get()->getSettingValue<double>("scale");
+
+        m_fields->currentBPM = static_cast<float>(m_fields->minBPM);
+        m_fields->targetBPM = m_fields->currentBPM;
+
+        m_fields->container = CCNode::create();
+        m_fields->container->setPosition({posX, posY});
+        m_fields->container->setScale(scale);
+        m_fields->container->setZOrder(105);
+        this->addChild(m_fields->container);
+
+        float textOffsetX = 0.0f;
+
+        if (showHeart) {
+            m_fields->heartLabel = CCLabelBMFont::create("<3", "bigFont.fnt");
+            m_fields->heartLabel->setColor({255, 60, 80});
+            m_fields->heartLabel->setAnchorPoint({0.0f, 0.5f});
+            m_fields->heartLabel->setPosition({0.0f, 0.0f});
+            m_fields->container->addChild(m_fields->heartLabel);
+            textOffsetX = 48.0f;
+        }
+
+        m_fields->pulseLabel = CCLabelBMFont::create(
+            fmt::format("{} BPM", m_fields->minBPM).c_str(),
+            "bigFont.fnt"
+        );
+        m_fields->pulseLabel->setAnchorPoint({0.0f, 0.5f});
+        m_fields->pulseLabel->setPosition({textOffsetX, 0.0f});
+        m_fields->container->addChild(m_fields->pulseLabel);
+
+        return true;
+    }
+
+    void pushButton(int state, bool player) {
+        PlayLayer::pushButton(state, player);
+        if (m_fields->isEnabled && player) {
+            m_fields->clickTimestamps.push_back(m_fields->totalTime);
+        }
+    }
+
+    void postUpdate(float dt) {
+        PlayLayer::postUpdate(dt);
+        if (!m_fields->isEnabled || !m_fields->pulseLabel) return;
+
+        m_fields->totalTime += dt;
+        m_fields->updateTimer += dt;
+
+        while (!m_fields->clickTimestamps.empty() &&
+               m_fields->totalTime - m_fields->clickTimestamps.front() > 2.0f) {
+            m_fields->clickTimestamps.erase(m_fields->clickTimestamps.begin());
+        }
+
+        float updateInterval = std::max(0.15f, 0.5f / m_fields->sensitivity);
+
+        if (m_fields->updateTimer >= updateInterval) {
+            m_fields->updateTimer = 0.0f;
+
+            float percent = this->getCurrentPercent();
+            float cps = m_fields->clickTimestamps.size() / 2.0f;
+
+            float speedFactor = 0.0f;
+            if (m_player1) {
+                speedFactor = std::max(0.0f, (m_player1->m_playerSpeed - 0.9f) * 20.0f);
+            }
+
+            float range = static_cast<float>(m_fields->maxBPM - m_fields->minBPM);
+            float progressPart = (percent / 100.0f) * (range * 0.5f);
+            float actionPart = (cps * 5.0f + speedFactor) * m_fields->sensitivity;
+
+            static std::random_device rd;
+            static std::mt19937 gen(rd());
+            std::uniform_int_distribution<> distrib(-3, 3);
+            float noise = static_cast<float>(distrib(gen));
+
+            m_fields->targetBPM = m_fields->minBPM + progressPart + actionPart + noise;
+
+            if (m_fields->targetBPM < m_fields->minBPM) m_fields->targetBPM = static_cast<float>(m_fields->minBPM);
+            if (m_fields->targetBPM > m_fields->maxBPM) m_fields->targetBPM = static_cast<float>(m_fields->maxBPM);
+        }
+
+        float reactionSpeed = 1.5f * m_fields->sensitivity;
+        m_fields->currentBPM += (m_fields->targetBPM - m_fields->currentBPM) * dt * reactionSpeed;
+
+        int displayBPM = static_cast<int>(std::round(m_fields->currentBPM));
+        m_fields->pulseLabel->setString(fmt::format("{} BPM", displayBPM).c_str());
+
+        float ratio = (m_fields->currentBPM - m_fields->minBPM) / std::max(1.0f, static_cast<float>(m_fields->maxBPM - m_fields->minBPM));
+        if (ratio < 0.4f) {
+            m_fields->pulseLabel->setColor({255, 255, 255});
+        } else if (ratio < 0.75f) {
+            m_fields->pulseLabel->setColor({255, 215, 70});
+        } else {
+            m_fields->pulseLabel->setColor({255, 65, 65});
+        }
+
+        if (m_fields->heartLabel) {
+            float beatsPerSecond = m_fields->currentBPM / 60.0f;
+            m_fields->beatTimer += dt * beatsPerSecond;
+            float beatWave = std::sin(m_fields->beatTimer * 3.14159f * 2.0f);
+            float heartScale = 1.0f + std::max(0.0f, beatWave) * 0.22f;
+            m_fields->heartLabel->setScale(heartScale);
+        }
+    }
+
+    void destroyPlayer(PlayerObject* player, GameObject* object) {
+        PlayLayer::destroyPlayer(player, object);
+        if (m_fields->isEnabled && player == m_player1 && !m_player1->m_isDead) {
+            m_fields->currentBPM = std::min(
+                static_cast<float>(m_fields->maxBPM),
+                m_fields->currentBPM + 10.0f * m_fields->sensitivity
+            );
+        }
+    }
 };
