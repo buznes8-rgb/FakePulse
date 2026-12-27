@@ -1,6 +1,5 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/EditorUI.hpp>
-#include <Geode/ui/Popup.hpp>
 #include <unordered_set>
 #include <vector>
 #include <cmath>
@@ -44,43 +43,43 @@ struct ThemeConfig {
 static const std::vector<ThemeConfig> THEMES = {
     {
         "Neon",
-        "Неоновый кибер-стиль: двойная светящаяся обводка по периметру, внутренний градиент и световые блики.",
+        "Neon cyber style: glowing perimeter outline, inner gradient and light flares.",
         211, 1753, 1329, 503, 503, 503, 1764, 1329,
         {15, 25, 55}, {0, 190, 255}, {255, 40, 210}, {120, 255, 255}
     },
     {
         "Nature",
-        "Живой лес: глубокая земляная база, густая трава сверху, корни снизу и парящие светлячки.",
+        "Living forest: earthy base, lush grass on top, roots below and floating fireflies.",
         211, 1764, 1329, 503, 467, 468, 1764, 1329,
         {35, 55, 30}, {65, 145, 55}, {140, 230, 80}, {190, 255, 130}
     },
     {
         "Hell",
-        "Огненный ад: темный обсидиан внутри, раскаленные багровые края, сталактиты снизу и искры пепла.",
+        "Fiery hell: dark obsidian inside, crimson edges, stalactites below and ash sparks.",
         211, 1757, 1329, 503, 503, 468, 1764, 1329,
         {45, 10, 12}, {180, 25, 20}, {255, 120, 20}, {255, 190, 60}
     },
     {
         "Night",
-        "Звездная ночь: глубокий синий тон, серебристый лунный контур сверху и мерцающие звезды вокруг.",
+        "Starry night: deep blue tone, silver moonlight rim on top and twinkling stars.",
         211, 1764, 1329, 503, 503, 0, 1764, 1329,
         {18, 24, 65}, {45, 75, 165}, {160, 205, 255}, {210, 235, 255}
     },
     {
         "Winter",
-        "Зимняя сказка: ледяной градиент, пушистые сугробы снега сверху, сосульки снизу и снежинки.",
+        "Winter tale: icy gradient, fluffy snow caps on top, icicles below and snowflakes.",
         211, 1764, 1329, 503, 467, 468, 1764, 1329,
         {55, 105, 155}, {125, 195, 245}, {245, 252, 255}, {190, 240, 255}
     },
     {
         "Summer",
-        "Летний закат: теплый золотисто-оранжевый блок, сочная трава сверху и солнечные блики.",
+        "Summer sunset: warm golden-orange block, fresh grass on top and sunbeams.",
         211, 1764, 1329, 503, 467, 0, 1764, 1329,
         {135, 75, 25}, {235, 145, 40}, {125, 225, 75}, {255, 230, 120}
     },
     {
         "Crystal",
-        "Кристальная пещера: фиолетовая глубина, острые кристаллы сверху и снизу, бирюзовое сияние.",
+        "Crystal cavern: deep purple core, sharp crystals top & bottom, turquoise aura.",
         211, 1753, 1329, 503, 468, 468, 1764, 1329,
         {45, 18, 85}, {135, 45, 225}, {65, 245, 220}, {180, 140, 255}
     }
@@ -100,7 +99,7 @@ void runRichAutoDeco(EditorUI* editorUI) {
 
     auto selectedObjs = editorUI->getSelectedObjects();
     if (!selectedObjs || selectedObjs->count() == 0) {
-        Notification::create("Сначала выдели блоки в редакторе!", NotificationIcon::Warning)->show();
+        Notification::create("Select blocks first!", NotificationIcon::Warning)->show();
         return;
     }
 
@@ -150,15 +149,15 @@ void runRichAutoDeco(EditorUI* editorUI) {
 
         bool isOuterEdge = (!hasTop || !hasBottom || !hasLeft || !hasRight);
 
-        // СЛОЙ 1: Глубокая основная заливка блока
+        // Layer 1: Base fill
         spawnDeco(cfg.baseFillId, pos, 0.0f, 1.0f, baseZ + 1, cfg.baseCol);
 
-        // СЛОЙ 2: Внутренний цветовой переход (создает объем у краев структуры)
+        // Layer 2: Inner bevel / depth gradient
         if (isOuterEdge) {
             spawnDeco(cfg.baseFillId, pos, 0.0f, 0.86f, baseZ + 2, cfg.midCol, 190);
         }
 
-        // СЛОЙ 3: Внутренняя текстура / узор (в режиме Детализация и Атмосфера)
+        // Layer 3: Inner texture pattern
         if (s_selectedLook != DecoLook::Clean && cfg.innerPatternId > 0) {
             float patternChance = (s_selectedLook == DecoLook::RichDetail) ? 0.85f : 0.45f;
             if (dist01(rng) <= patternChance) {
@@ -167,14 +166,14 @@ void runRichAutoDeco(EditorUI* editorUI) {
             }
         }
 
-        // СЛОЙ 4: Мягкое внутреннее свечение
+        // Layer 4: Core inner glow
         if (cfg.coreGlowId > 0) {
             float glowScale = (s_selectedLook == DecoLook::GlowAura) ? 1.25f : 0.9f;
             GLubyte glowOp = (s_selectedLook == DecoLook::GlowAura) ? 210 : 135;
             spawnDeco(cfg.coreGlowId, pos, 0.0f, glowScale, baseZ + 4, cfg.glowCol, glowOp);
         }
 
-        // СЛОЙ 5: Сплошной умный контур по всему открытому периметру постройки
+        // Layer 5: Smart perimeter outline
         if (cfg.edgeLineId > 0) {
             if (!hasTop) {
                 spawnDeco(cfg.edgeLineId, {pos.x, pos.y + 14.0f}, 0.0f, 1.0f, baseZ + 6, cfg.accentCol);
@@ -190,7 +189,7 @@ void runRichAutoDeco(EditorUI* editorUI) {
             }
         }
 
-        // СЛОЙ 6: Тематический декор верхней поверхности (трава, снег, кристаллы, неон)
+        // Layer 6: Top surface flora / snow / crystals / neon
         if (!hasTop && cfg.topFloraId > 0) {
             spawnDeco(cfg.topFloraId, {pos.x, pos.y + 14.5f}, 0.0f, 1.0f, baseZ + 7, cfg.accentCol);
             if (s_selectedLook == DecoLook::RichDetail && dist01(rng) < 0.65f) {
@@ -198,13 +197,13 @@ void runRichAutoDeco(EditorUI* editorUI) {
             }
         }
 
-        // СЛОЙ 7: Нижний рельеф (сосульки, корни, сталактиты — только если снизу пусто)
+        // Layer 7: Bottom overhang (icicles / roots / stalactites)
         if (!hasBottom && cfg.bottomHangId > 0 && s_selectedLook != DecoLook::Clean) {
             float hangScale = (s_selectedLook == DecoLook::RichDetail) ? 1.05f : 0.8f;
             spawnDeco(cfg.bottomHangId, {pos.x, pos.y - 14.5f}, 180.0f, hangScale, baseZ + 5, cfg.midCol);
         }
 
-        // СЛОЙ 8: Внешняя атмосфера (ореол света и парящие частицы/звезды/искры)
+        // Layer 8: Ambient particles & light rays
         if (isOuterEdge && s_selectedLook != DecoLook::Clean) {
             if (s_selectedLook == DecoLook::GlowAura && cfg.lightRayId > 0 && !hasTop && dist01(rng) < 0.55f) {
                 spawnDeco(cfg.lightRayId, {pos.x, pos.y + 24.0f}, 0.0f, 1.45f, baseZ + 9, cfg.glowCol, 120);
@@ -225,13 +224,13 @@ void runRichAutoDeco(EditorUI* editorUI) {
         editorUI->selectObjects(createdObjects, false);
         editorUI->updateButtons();
         Notification::create(
-            fmt::format("{}: создано {} деталей!", cfg.name, createdObjects->count()),
+            fmt::format("{}: created {} objects!", cfg.name, createdObjects->count()),
             NotificationIcon::Success
         )->show();
     }
 }
 
-class AutoDecoPopup : public geode::Popup<EditorUI*> {
+class AutoDecoPopup : public FLAlertLayer {
 protected:
     EditorUI* m_editorUI = nullptr;
     CCLabelBMFont* m_themeTitleLabel = nullptr;
@@ -242,19 +241,36 @@ protected:
     std::vector<CCMenuItemSpriteExtra*> m_themeButtons;
     std::vector<CCMenuItemSpriteExtra*> m_lookButtons;
 
-    bool setup(EditorUI* editorUI) override {
+    bool init(EditorUI* editorUI) {
+        if (!FLAlertLayer::init(150)) return false;
         m_editorUI = editorUI;
-        this->setTitle("Auto Deco Studio");
 
-        auto winSize = m_mainLayer->getContentSize();
+        auto winSize = CCDirector::sharedDirector()->getWinSize();
 
-        auto secTheme = CCLabelBMFont::create("1. Выбери тематику уровня:", "goldFont.fnt");
-        secTheme->setScale(0.55f);
-        secTheme->setPosition({winSize.width / 2.f, winSize.height - 46.f});
-        m_mainLayer->addChild(secTheme);
+        auto bg = extension::CCScale9Sprite::create("GJ_square01.png");
+        bg->setContentSize({390.f, 255.f});
+        bg->setPosition(winSize / 2.f);
+        m_mainLayer->addChild(bg);
 
+        auto title = CCLabelBMFont::create("Auto Deco Studio", "goldFont.fnt");
+        title->setScale(0.75f);
+        title->setPosition({winSize.width / 2.f, winSize.height / 2.f + 106.f});
+        m_mainLayer->addChild(title);
+
+        auto closeMenu = CCMenu::create();
+        closeMenu->setPosition({winSize.width / 2.f - 178.f, winSize.height / 2.f + 110.f});
+        m_mainLayer->addChild(closeMenu);
+
+        auto closeSpr = CCSprite::createWithSpriteFrameName("GJ_closeBtn_001.png");
+        closeSpr->setScale(0.75f);
+        auto closeBtn = CCMenuItemSpriteExtra::create(
+            closeSpr, this, menu_selector(AutoDecoPopup::onCloseBtn)
+        );
+        closeMenu->addChild(closeBtn);
+
+        // Theme buttons (2 rows)
         auto themeMenu = CCMenu::create();
-        themeMenu->setPosition({winSize.width / 2.f, winSize.height - 86.f});
+        themeMenu->setPosition({winSize.width / 2.f, winSize.height / 2.f + 66.f});
         m_mainLayer->addChild(themeMenu);
 
         for (size_t i = 0; i < THEMES.size(); ++i) {
@@ -272,42 +288,42 @@ protected:
             m_themeButtons.push_back(btn);
         }
 
-        // Карточка предпросмотра стиля и палитры
-        auto previewBg = CCLayerColor::create({0, 0, 0, 125}, 345.f, 70.f);
-        previewBg->setPosition({(winSize.width - 345.f) / 2.f, 94.f});
+        // Preview card
+        auto previewBg = CCLayerColor::create({0, 0, 0, 125}, 345.f, 68.f);
+        previewBg->setPosition({winSize.width / 2.f - 172.5f, winSize.height / 2.f - 54.f});
         m_mainLayer->addChild(previewBg);
 
         m_themeTitleLabel = CCLabelBMFont::create("", "goldFont.fnt");
         m_themeTitleLabel->setScale(0.55f);
         m_themeTitleLabel->setAnchorPoint({0.f, 0.5f});
-        m_themeTitleLabel->setPosition({12.f, 54.f});
+        m_themeTitleLabel->setPosition({12.f, 52.f});
         previewBg->addChild(m_themeTitleLabel);
 
         m_swatch1 = CCLayerColor::create({255, 255, 255, 255}, 16.f, 16.f);
-        m_swatch1->setPosition({272.f, 46.f});
+        m_swatch1->setPosition({272.f, 44.f});
         previewBg->addChild(m_swatch1);
 
         m_swatch2 = CCLayerColor::create({255, 255, 255, 255}, 16.f, 16.f);
-        m_swatch2->setPosition({294.f, 46.f});
+        m_swatch2->setPosition({294.f, 44.f});
         previewBg->addChild(m_swatch2);
 
         m_swatch3 = CCLayerColor::create({255, 255, 255, 255}, 16.f, 16.f);
-        m_swatch3->setPosition({316.f, 46.f});
+        m_swatch3->setPosition({316.f, 44.f});
         previewBg->addChild(m_swatch3);
 
         m_previewDescLabel = CCLabelBMFont::create("", "chatFont.fnt");
         m_previewDescLabel->setScale(0.62f);
         m_previewDescLabel->setWidth(320.f);
         m_previewDescLabel->setAnchorPoint({0.f, 1.f});
-        m_previewDescLabel->setPosition({12.f, 40.f});
+        m_previewDescLabel->setPosition({12.f, 38.f});
         previewBg->addChild(m_previewDescLabel);
 
-        // Выбор вида исполнения
+        // Look style buttons
         auto lookMenu = CCMenu::create();
-        lookMenu->setPosition({winSize.width / 2.f, 68.f});
+        lookMenu->setPosition({winSize.width / 2.f, winSize.height / 2.f - 74.f});
         m_mainLayer->addChild(lookMenu);
 
-        const char* lookNames[3] = {"Классика", "Атмосфера", "Детализация"};
+        const char* lookNames[3] = {"Classic", "Glow Aura", "Rich Detail"};
         for (int i = 0; i < 3; ++i) {
             auto spr = ButtonSprite::create(lookNames[i], "bigFont.fnt", "GJ_button_05.png", 0.48f);
             auto btn = CCMenuItemSpriteExtra::create(
@@ -319,12 +335,12 @@ protected:
             m_lookButtons.push_back(btn);
         }
 
-        // Главная кнопка запуска
+        // Apply button
         auto actionMenu = CCMenu::create();
-        actionMenu->setPosition({winSize.width / 2.f, 28.f});
+        actionMenu->setPosition({winSize.width / 2.f, winSize.height / 2.f - 108.f});
         m_mainLayer->addChild(actionMenu);
 
-        auto goSpr = ButtonSprite::create("Сделать декор!", "goldFont.fnt", "GJ_button_01.png", 0.85f);
+        auto goSpr = ButtonSprite::create("Create Deco!", "goldFont.fnt", "GJ_button_01.png", 0.85f);
         auto goBtn = CCMenuItemSpriteExtra::create(
             goSpr, this, menu_selector(AutoDecoPopup::onApply)
         );
@@ -348,7 +364,7 @@ protected:
         size_t idx = static_cast<size_t>(s_selectedTheme);
         const auto& cfg = THEMES[idx];
 
-        m_themeTitleLabel->setString(fmt::format("Тема: {}", cfg.name).c_str());
+        m_themeTitleLabel->setString(fmt::format("Theme: {}", cfg.name).c_str());
         m_previewDescLabel->setString(cfg.lookDesc);
         m_swatch1->setColor(cfg.baseCol);
         m_swatch2->setColor(cfg.midCol);
@@ -362,16 +378,20 @@ protected:
         }
     }
 
+    void onCloseBtn(CCObject*) {
+        this->keyBackClicked();
+    }
+
     void onApply(CCObject*) {
         auto ui = m_editorUI;
-        this->onClose(nullptr);
+        this->keyBackClicked();
         runRichAutoDeco(ui);
     }
 
 public:
     static AutoDecoPopup* create(EditorUI* editorUI) {
         auto ret = new AutoDecoPopup();
-        if (ret && ret->initAnchored(385.f, 250.f, editorUI)) {
+        if (ret && ret->init(editorUI)) {
             ret->autorelease();
             return ret;
         }
