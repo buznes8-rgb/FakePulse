@@ -6,83 +6,9 @@
 		"mac": "2.2091",
 		"ios": "2.2091"
 	},
-	"id": "custom.fakepulse",
-	"name": "Fake Pulse",
-	"version": "v1.0.0",
-	"developer": "Player",
-	"description": "Фейковый пульсометр как в GD Pulse с настройками",
-	"settings": {
-		"enabled": {
-			"name": "Включить фейк-пульс",
-			"description": "Показывать счетчик пульса во время игры",
-			"type": "bool",
-			"default": true
-		},
-		"min-bpm": {
-			"name": "Минимальный пульс (от)",
-			"description": "Пульс в спокойном состоянии в начале уровня",
-			"type": "int",
-			"default": 70,
-			"min": 40,
-			"max": 120
-		},
-		"max-bpm": {
-			"name": "Максимальный пульс (до)",
-			"description": "Предел, выше которого пульс не поднимется",
-			"type": "int",
-			"default": 180,
-			"min": 100,
-			"max": 250
-		},
-		"sensitivity": {
-			"name": "Частота и сила роста",
-			"description": "Насколько сильно и часто пульс реагирует на клики и сложные моменты",
-			"type": "float",
-			"default": 1.0,
-			"min": 0.2,
-			"max": 3.0,
-			"control": {
-				"slider": true,
-				"slider-step": 0.1
-			}
-		},
-		"show-heart": {
-			"name": "Показывать иконку сердца",
-			"description": "Добавляет пульсирующее сердечко рядом с цифрами",
-			"type": "bool",
-			"default": true
-		},
-		"pos-x": {
-			"name": "Позиция по X (слева направо)",
-			"type": "float",
-			"default": 20.0,
-			"min": 0.0,
-			"max": 550.0,
-			"control": {
-				"slider": true
-			}
-		},
-		"pos-y": {
-			"name": "Позиция по Y (снизу вверх)",
-			"description": "Позиция по вертикали",
-			"type": "float",
-			"default": 295.0,
-			"min": 10.0,
-			"max": 320.0,
-			"control": {
-				"slider": true
-			}
-		},
-		"scale": {
-			"name": "Размер виджета",
-			"type": "float",
-			"default": 0.5,
-			"min": 0.2,
-			"max": 1.5,
-			"control": {
-				"slider": true,
-				"slider-step": 0.05
-			}
-		}
-	}
+	"id": "custom.autodeco",
+	"name": "Auto Deco Studio",
+	"version": "v1.1.0",
+	"developer": "AXEYS",
+	"description": "Smart thematic block decorator with live preview menu in the editor"
 }
