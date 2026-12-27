@@ -17,18 +17,17 @@ jobs:
             target: Android32
     name: ${{ matrix.config.name }}
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: default
     steps:
       - uses: actions/checkout@v4
+      - name: Move mod files to root
+        run: |
+          cp -r default/* .
       - name: Build the mod
         id: build
         uses: geode-sdk/build-geode-mod@main
         with:
           target: ${{ matrix.config.target }}
           sdk: latest
-          working-directory: default
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.config.name }}
