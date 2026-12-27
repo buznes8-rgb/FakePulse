@@ -11,15 +11,22 @@ jobs:
       fail-fast: false
       matrix:
         config:
-          - target: android64
-          - target: android32
-    name: Build ${{ matrix.config.target }}
+          - name: Android64
+            target: Android64
+          - name: Android32
+            target: Android32
+    name: ${{ matrix.config.name }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: geode-sdk/build-geode-mod-docker@v1
+      - name: Build the mod
+        id: build
+        uses: geode-sdk/build-geode-mod@main
         with:
           target: ${{ matrix.config.target }}
-          path: default
-          upload: true
-          
+          build-config: default
+          sdk: latest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.config.name }}
+          path: ${{ steps.build.outputs.build-output }}
