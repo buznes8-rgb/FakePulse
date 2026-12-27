@@ -1,10 +1,24 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include <Geode/modify/GJBaseGameLayer.hpp>
 #include <random>
 #include <vector>
 #include <cmath>
 
 using namespace geode::prelude;
+
+// Глобальный счетчик нажатий игрока для передачи в PlayLayer
+static std::vector<float> g_clickTimestamps;
+static float g_levelTime = 0.0f;
+
+class $modify(FakePulseBaseLayer, GJBaseGameLayer) {
+    void handleButton(bool down, int button, bool isPlayer1) {
+        GJBaseGameLayer::handleButton(down, button, isPlayer1);
+        if (down && isPlayer1) {
+            g_clickTimestamps.push_back(g_levelTime);
+        }
+    }
+};
 
 class $modify(FakePulsePlayLayer, PlayLayer) {
     struct Fields {
@@ -16,9 +30,6 @@ class $modify(FakePulsePlayLayer, PlayLayer) {
         float targetBPM = 70.0f;
         float updateTimer = 0.0f;
         float beatTimer = 0.0f;
-        float totalTime = 0.0f;
-
-        std::vector<float> clickTimestamps;
 
         int minBPM = 70;
         int maxBPM = 180;
@@ -26,8 +37,11 @@ class $modify(FakePulsePlayLayer, PlayLayer) {
         bool isEnabled = true;
     };
 
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects)) return false;
+
+        g_clickTimestamps.clear();
+        g_levelTime = 0.0f;
 
         m_fields->isEnabled = Mod::get()->getSettingValue<bool>("enabled");
         if (!m_fields->isEnabled) return true;
@@ -74,23 +88,16 @@ class $modify(FakePulsePlayLayer, PlayLayer) {
         return true;
     }
 
-    void pushButton(int state, bool player) {
-        PlayLayer::pushButton(state, player);
-        if (m_fields->isEnabled && player) {
-            m_fields->clickTimestamps.push_back(m_fields->totalTime);
-        }
-    }
-
     void postUpdate(float dt) {
         PlayLayer::postUpdate(dt);
         if (!m_fields->isEnabled || !m_fields->pulseLabel) return;
 
-        m_fields->totalTime += dt;
+        g_levelTime += dt;
         m_fields->updateTimer += dt;
 
-        while (!m_fields->clickTimestamps.empty() &&
-               m_fields->totalTime - m_fields->clickTimestamps.front() > 2.0f) {
-            m_fields->clickTimestamps.erase(m_fields->clickTimestamps.begin());
+        while (!g_clickTimestamps.empty() &&
+               g_levelTime - g_clickTimestamps.front() > 2.0f) {
+            g_clickTimestamps.erase(g_clickTimestamps.begin());
         }
 
         float updateInterval = std::max(0.15f, 0.5f / m_fields->sensitivity);
@@ -99,7 +106,7 @@ class $modify(FakePulsePlayLayer, PlayLayer) {
             m_fields->updateTimer = 0.0f;
 
             float percent = this->getCurrentPercent();
-            float cps = m_fields->clickTimestamps.size() / 2.0f;
+            float cps = g_clickTimestamps.size() / 2.0f;
 
             float speedFactor = 0.0f;
             if (m_player1) {
